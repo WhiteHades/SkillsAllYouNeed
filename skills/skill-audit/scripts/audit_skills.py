@@ -59,6 +59,8 @@ SECRET_PATTERNS = [
     ("supabase-key", re.compile(r"\bsb_(?:secret|publishable)_[A-Za-z0-9_-]{20,}")),
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
 ]
+# Every pattern above requires ://, PRIVATE KEY, or 15 consecutive nonspace characters.
+SECRET_CANDIDATE = re.compile(r"://|PRIVATE KEY|\S{15}")
 
 # Dangerous execution or prompt-injection patterns in skill instructions or scripts.
 DANGER_PATTERNS = [
@@ -234,6 +236,8 @@ def scan_secrets(text, rel_file):
     results = []
     for line_no, line in enumerate(text.splitlines(), 1):
         if "[REDACTED]" in line or "re.compile" in line:
+            continue
+        if not SECRET_CANDIDATE.search(line):
             continue
         for code, pattern in SECRET_PATTERNS:
             if pattern.search(line):
